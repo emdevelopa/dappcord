@@ -22,7 +22,10 @@ function App() {
   const [provider, setProvider] = useState(null);
   const [account, setAccount] = useState(null);
   const [dappcord, setDappcord] = useState(null);
+
   const [channels, setChannels] = useState([]);
+  const [currentChannel, setCurrentChannel] = useState(null);
+  const [messages, setMessages] = useState([]);
 
   const loadBlockchainData = async () => {
     const provider = new ethers.providers.Web3Provider(window.ethereum);
@@ -34,6 +37,7 @@ function App() {
       Dappcord,
       provider
     );
+    setDappcord(dappcord);
 
     const totalChannels = await dappcord.totalChannels();
     const channels = [];
@@ -51,6 +55,31 @@ function App() {
 
   useEffect(() => {
     loadBlockchainData();
+
+    socket.on("connect", () => {
+      // console.log("soket connected");
+      
+      socket.emit("get messages");
+    });
+
+        socket.on("new message", (messages) => {
+          setMessages(messages);
+          // console.log("new messages");
+        });
+
+        socket.on("get messages", (messages) => {
+          setMessages(messages);
+          // console.log("get messages");
+        });
+
+        return () => {
+          socket.off("connect");
+          socket.off("new message");
+          socket.off("get messages");
+        };
+
+
+    
   }, []);
 
   return (
@@ -58,8 +87,19 @@ function App() {
       <Navigation account={account} setAccount={setAccount} />
       <main>
         <Servers />
-        <Channels />
-        <Messages />
+        <Channels
+          provider={provider}
+          account={account}
+          dappcord={dappcord}
+          channels={channels}
+          currentChannel={currentChannel}
+          setCurrentChannel={setCurrentChannel}
+        />
+        <Messages
+          account={account}
+          messages={messages}
+          currentChannel={currentChannel}
+        />
       </main>
     </div>
   );
